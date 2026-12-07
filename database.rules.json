@@ -1,0 +1,7 @@
+{
+  "comment": "قواعد القاعدة اللحظية (Realtime Database) لمشروع Kash Mat — انسخها في Firebase Console → Realtime Database → Rules → Publish. تضيف مساري طلبات الصداقة frInbox و frSent بنفس نمط chInbox الموجود. لو عندك قواعد أضيق من كده، زوّد frInbox و frSent بنفس صلاحيات chInbox.",
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null"
+  }
+}

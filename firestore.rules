@@ -1,0 +1,81 @@
+rules_version = '2';
+// قواعد Firestore لمشروع Kash Mat (chess-tournament)
+// انسخها كما هي في Firebase Console → Firestore Database → Rules → Publish
+// الغرض من التحديث ده: السماح بحذف الصديق (fix «شيل صديق») وإعادة إضافة صديق موجود (fix «ضيف صديق»)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // من يملك صلاحية المنظّم (يُنشأ يدويًا فقط)
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // البطولات: القراءة للجمهور بعد النشر فقط، والكتابة للمنظّم
+    match /tournaments/{tid} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow write: if isAdmin();
+
+      match /players/{key} {
+        allow read: if isAdmin() || get(/databases/$(database)/documents/tournaments/$(tid)).data.published == true;
+        allow write: if isAdmin();
+      }
+      match /games/{gid} {
+        allow read: if isAdmin() || get(/databases/$(database)/documents/tournaments/$(tid)).data.published == true;
+        allow write: if isAdmin();
+      }
+      // طلبات التسجيل: أي مسجَّل يكتب طلبه، والمنظّم وحده يقرأ ويدير
+      match /registrations/{key} {
+        allow create: if signedIn();
+        allow read, update, delete: if isAdmin();
+      }
+      match /private/{doc} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // الحساب الخاص: الدور + الهاتف + المحافظة (صاحبه والمنظّم فقط)
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+
+      // قائمة الأصدقاء خاصة بصاحبها: إضافة وتعديل وحذف
+      match /friends/{fid} {
+        allow read, create, update, delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // الملف العام: لكل المسجَّلين قراءة؛ صاحبه يكتب اسمه وصورته، والتقييم والإحصاءات للمنظّم
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly(['name', 'photo']));
+      allow delete: if false;
+    }
+
+    // ملف المنظّم العام + إعدادات الموقع
+    match /site/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // مراكز البطولات المنتهية (دوري الشلة)
+    match /league/{tid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ملفات خاصة من المنظّم للاعبين محددين
+    match /shares/{id} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.owner == request.auth.uid || request.auth.uid in resource.data.recipients));
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

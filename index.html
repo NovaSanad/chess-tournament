@@ -2257,6 +2257,7 @@ const A = {
   'لسه مضفتش أصدقاء': 'No friends added yet', 'افتح بيانات أي لاعب (من البطولة) واضغط «ضيف صديق».': 'Open any player’s info (from a tournament) and tap “Add Friend”.',
   'مش متصل': 'Offline', '· أونلاين': '· Online', 'تحدّي': 'Challenge', 'مقدرتش أشيله.': 'Couldn’t remove them.', 'شيل': 'Remove', 'تحدّيات جاية ليك': 'Incoming challenges',
   'مقدرتش أقبل.': 'Couldn’t accept.', 'اقبل': 'Accept', 'مقدرتش أرفض.': 'Couldn’t decline.', 'ارفض': 'Decline',
+  'هو عندك صديق أصلاً.': 'Already in your friends.', 'طلبات صداقة جاية ليك': 'Incoming friend requests', 'تم إرسال طلب الصداقة': 'Friend request sent', 'مش قادر يبعت الطلب': 'Couldn’t send the request', 'مش قادر يبعت الطلب دلوقتي': 'Can’t send the request right now', 'مفيش حد بالـ ID ده': 'No one has this ID', 'حصل مشكلة في البحث': 'Search ran into a problem', 'جارٍ البحث...': 'Searching…', 'اكتب ID الأول': 'Type the ID first', 'ابعت صداقة': 'Send friend request', 'عرض الملف': 'View profile', 'ابحث بالـ ID': 'Search by ID', 'ابحث عن لاعب بالـ ID': 'Search for a player by ID', 'الخدمة مش متاحة دلوقتي.': 'The service is unavailable right now.',
   'بنستنّى صاحبك يقبل التحدّي…': 'Waiting for your friend to accept the challenge…', 'صاحبك قبل! اضغطوا «جاهز» عشان تبدأوا.': 'Your friend accepted! Both press “Ready” to start.', 'صاحبك رفض التحدّي.': 'Your friend declined the challenge.',
 };
 const PA = [
@@ -5616,7 +5617,7 @@ __defs["store-remote.js"] = function () {
 
 const { createAuth } = __r("auth-rest.js");
 const { createFirestore } = __r("firestore-rest.js");
-const { createRtdb } = __r("rtdb-rest.js");
+const { createRtdb, SERVER_TIME } = __r("rtdb-rest.js");
 const { toTournament, toPlayer, toGame, toRegistration, toProfile, toShare, gameFields, newId, newInviteCode } = __r("model.js");
 const { resultDelta, isZeroDelta, finalPlacements, monthKey } = __r("lib/rating.js");
 const { computeStandings, knockoutStandings } = __r("lib/engine.js");
@@ -5767,7 +5768,7 @@ function createRemoteStore({ projectId, apiKey, databaseURL = '' }) {
     // المنظّم: كل الحسابات (الاسم والجنس والتقييم بلا الصورة) لاختيار المستلمين وعرض المسجَّلين
     async listCompetitors() {
       needMe();
-      const docs = await fs.list('', 'profiles', { select: ['name', 'gender', 'rating'] });
+      const docs = await fs.list('', 'profiles', { select: ['name', 'gender', 'rating', 'shortId', 'wins', 'losses', 'createdAt'] });
       return docs.map(toProfile).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     },
 
@@ -5780,11 +5781,87 @@ function createRemoteStore({ projectId, apiKey, databaseURL = '' }) {
     async addFriend(uid) {
       const me = needMe();
       if (uid === me.uid) throw new Error('مش ممكن تضيف نفسك.');
+      const current = await this.listFriends();
+      if (current.includes(uid)) throw new Error('هو عندك صديق أصلاً.');
       await fs.commit([write.set(`users/${me.uid}/friends/${uid}`, {}, { serverTime: ['createdAt'] })]);
     },
     async removeFriend(uid) {
       const me = needMe();
       await fs.commit([write.remove(`users/${me.uid}/friends/${uid}`)]);
+    },
+    // بحث بالـ ID: يطابق shortId المخزَّن، والواجهة تجرّب listProfiles بعده (الحسابات القديمة يُشتق معرّفها من الـ UID)
+    async getProfileByShortId(q) {
+      needMe();
+      const sid = String(q || '').trim().toUpperCase();
+      if (!sid) return null;
+      try {
+        const docs = await fs.list('', 'profiles', { where: [{ field: 'shortId', value: sid }] });
+        return docs.length ? toProfile(docs[0]) : null;
+      } catch (e) {
+        if (e.denied) return null;
+        throw e;
+      }
+    },
+    // كل الملفات العامة: يقارن البحث فيها الـ ID المولَّد من الـ UID (مش shortId بس)
+    async listProfiles() {
+      needMe();
+      try {
+        const docs = await fs.list('', 'profiles');
+        return docs.map(toProfile);
+      } catch (e) {
+        if (e.denied) return [];
+        throw e;
+      }
+    },
+    // ----- طلبات الصداقة (القاعدة اللحظية): تفضل معلقة حتى الطرف التاني يقبل أو يرفض -----
+    async sendFriendRequest(uid) {
+      const me = needMe();
+      if (!rtdb) throw new Error('الخدمة مش متاحة دلوقتي.');
+      if (uid === me.uid) throw new Error('مش ممكن تضيف نفسك.');
+      const current = await this.listFriends();
+      if (current.includes(uid)) throw new Error('هو عندك صديق أصلاً.');
+      const prof = await this.getProfile(me.uid);
+      await rtdb.update({
+        [`frInbox/${uid}/${me.uid}`]: { fn: String(prof?.name || 'لاعب').slice(0, 60), at: SERVER_TIME, st: 'pending' },
+        [`frSent/${me.uid}/${uid}`]: true,
+      });
+    },
+    // الطلبات الواردة المعلقة: { from, name, at }
+    async listFriendRequests() {
+      const me = needMe();
+      if (!rtdb) return [];
+      const all = (await rtdb.get(`frInbox/${me.uid}`)) || {};
+      return Object.entries(all)
+        .filter(([, v]) => v && v.st === 'pending')
+        .map(([from, v]) => ({ from, name: typeof v.fn === 'string' ? v.fn : '', at: Number(v.at) || 0 }))
+        .sort((a, b) => b.at - a.at);
+    },
+    // قبول يضيفه لأصدقائي؛ رفض يسجَّل وبيتحذف من غير ما يتضاف
+    async respondFriendRequest(fromUid, accept) {
+      const me = needMe();
+      if (!rtdb) throw new Error('الخدمة مش متاحة دلوقتي.');
+      if (accept) {
+        const current = await this.listFriends();
+        if (!current.includes(fromUid)) await this.addFriend(fromUid);
+      }
+      await rtdb.put(`frInbox/${me.uid}/${fromUid}/st`, accept ? 'accepted' : 'declined');
+    },
+    // مزامنة طلباتي الصادرة: المقبول يتضاف لأصدقائي، والمرفوض يتمسح من غير إضافة
+    async syncFriendRequests() {
+      const me = needMe();
+      if (!rtdb) return;
+      const sent = (await rtdb.get(`frSent/${me.uid}`)) || {};
+      for (const uid of Object.keys(sent)) {
+        let st = 'gone';
+        try { const v = await rtdb.get(`frInbox/${uid}/${me.uid}`); st = v && typeof v.st === 'string' ? v.st : 'gone'; } catch { continue; }
+        if (st === 'accepted') {
+          const current = await this.listFriends();
+          if (!current.includes(uid)) { try { await this.addFriend(uid); } catch { /* نعيدها في الزيارة الجاية */ continue; } }
+        }
+        if (st !== 'pending') {
+          try { await rtdb.update({ [`frSent/${me.uid}/${uid}`]: null, [`frInbox/${uid}/${me.uid}`]: null }); } catch { /* ignore */ }
+        }
+      }
     },
 
     // ----- دوري الشلة (عام) -----
@@ -9687,6 +9764,27 @@ function dashboardView(ctx, me) {
   }
 
   load();
+  // المسجّلون بحساب في التطبيق: العدد والملف العام فقط (الاسم والـ ID والتقييم والفوز والخسارة) — بلا بيانات خاصة
+  const membersBox = h('section', { class: 'section' });
+  async function loadMembers() {
+    if (store.mode !== 'remote' || !store.listCompetitors) return;
+    try {
+      const people = await store.listCompetitors();
+      const rows = [...people].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      replace(membersBox,
+        h('h2', { class: 'group-title' }, `المسجّلون في التطبيق (${rows.length})`),
+        h('p', { class: 'hint' }, 'كل واحد سجّل بإيميل وعمل حساب. دي بياناته العامة بس: الاسم والـ ID والتقييم والفوز والخسارة.'),
+        rows.length
+          ? h('ul', { class: 't-list' }, rows.map((p) => h('li', { class: 'f-row' },
+            h('div', { class: 'f-main' },
+              h('p', { class: 'f-name' }, p.name),
+              h('p', { class: 'hint' }, `ID: ${p.shortId}  •  التقييم ${p.rating}  •  فوز ${p.wins}  •  خسارة ${p.losses}`)))))
+          : h('p', { class: 'hint' }, 'لسه مفيش حسابات مسجّلة.'));
+    } catch (e) {
+      replace(membersBox, h('p', { class: 'hint' }, 'مش قادر أحمّل المسجّلين دلوقتي.'));
+    }
+  }
+  loadMembers();
   // الملفات الخاصة تحتاج حسابات لاعبين حقيقية (Firebase)، فلا تظهر في النسخة التجريبية
   const shares = store.mode === 'remote' ? sharesSection(ctx) : null;
   const orgProfile = organizerProfileSection(ctx);
@@ -9703,6 +9801,7 @@ function dashboardView(ctx, me) {
     orgProfile.node,
     list,
     specCode.node,
+    membersBox,
     shares?.node);
 }
 
@@ -10668,6 +10767,7 @@ function renderFriends(_, ctx) {
   const acc = ctx.account?.() || {};
   const canPlay = acc.role === 'competitor';
   const invitesBox = h('section', { class: 'f-invites', id: 'f-invites', 'aria-label': 'دعوات التحدّي' });
+ const requestsBox = h('section', { class: 'f-invites', id: 'f-requests', 'aria-label': 'طلبات الصداقة' });
   const list = h('ul', { class: 'f-list', id: 'f-list' }, h('li', { class: 'loading' }, 'بنحمّل أصحابك…'));
  const searchInput = h('input', { class: 'input', type: 'text', placeholder: 'اكتب ID  مثال KASH-XXXX' });
 const searchResult = h('div', { style: 'margin-top:8px' });
@@ -10678,8 +10778,8 @@ async function doSearch() {
   try {
     let found = null;
     if (store.findByShortId) found = await store.findByShortId(q);
-    else if (store.getProfileByShortId) found = await store.getProfileByShortId(q);
-    else if (store.listProfiles) { const all = await store.listProfiles(); const arr = Array.isArray(all) ? all : Object.values(all); found = arr.find((p) => ((p.shortId || '').toUpperCase() === q || (p.uid || p.id ? 'KASH-' + String(p.uid || p.id).slice(-4).toUpperCase() === q : false) || (p.uid || p.id ? String(p.uid || p.id).slice(-4).toUpperCase() === q.replace(/^KASH-/, '') : false))); }
+    if (!found && store.getProfileByShortId) found = await store.getProfileByShortId(q);
+    if (!found && store.listProfiles) { const all = await store.listProfiles(); const arr = Array.isArray(all) ? all : Object.values(all); found = arr.find((p) => ((p.shortId || '').toUpperCase() === q || (p.uid || p.id ? 'KASH-' + String(p.uid || p.id).slice(-4).toUpperCase() === q : false) || (p.uid || p.id ? String(p.uid || p.id).slice(-4).toUpperCase() === q.replace(/^KASH-/, '') : false))); }
     if (!found) { replace(searchResult, h('p', { class: 'hint' }, 'مفيش حد بالـ ID ده')); return; }
     const p = found.profile || found;
     const uid = p.uid || p.id || found.id;
@@ -10696,7 +10796,7 @@ async function doSearch() {
             else if (ctx.socialSvc && ctx.socialSvc()?.sendFriendRequest) await ctx.socialSvc().sendFriendRequest(uid);
             else throw new Error('no method');
             toast('تم إرسال طلب الصداقة');
-          } catch (e) { toast('مش قادر يبعت الطلب دلوقتي'); }
+          } catch (e) { toast(e.message || 'مش قادر يبعت الطلب دلوقتي'); }
         } }, 'ابعت صداقة')
       )
     ));
@@ -10708,7 +10808,7 @@ const searchBox = h('div', { class: 'card' },
   h('button', { class: 'btn btn-primary', type: 'button', onclick: doSearch }, 'بحث'),
   searchResult
 );
-const root = h('div', { class: 'page' }, h('h1', { class: 'page-title' }, 'أصدقائي'), searchBox, invitesBox, list);
+const root = h('div', { class: 'page' }, h('h1', { class: 'page-title' }, 'أصدقائي'), searchBox, requestsBox, invitesBox, list);
   let stopped = false; let timer = null;
 
   async function loadFriends() {
@@ -10742,8 +10842,23 @@ const root = h('div', { class: 'page' }, h('h1', { class: 'page-title' }, 'أص�
       h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { try { await svc.respond(i.cid, false); loadInvites(); } catch { toast('مقدرتش أرفض.', 'error'); } } }, 'ارفض')))] : []));
   }
 
-  loadFriends(); loadInvites();
-  timer = setInterval(() => { if (document.visibilityState === 'visible') { loadInvites(); } }, 8000);
+  async function loadRequests() {
+    if (!store.listFriendRequests) { replace(requestsBox); return; }
+    let reqs = [];
+    try { await store.syncFriendRequests?.(); reqs = await store.listFriendRequests(); } catch { replace(requestsBox); return; }
+    if (stopped) return;
+    if (!reqs.length) { replace(requestsBox); return; }
+    const profs = await store.getProfiles(reqs.map((r) => r.from)).catch(() => ({}));
+    if (stopped) return;
+    replace(requestsBox, h('h2', { class: 'group-title' }, 'طلبات صداقة جاية ليك'), ...reqs.map((r) => h('div', { class: 'invite', role: 'group' },
+      avatar(profs[r.from]?.photo, r.name || profs[r.from]?.name, 'md'),
+      h('div', { class: 'f-main' }, h('p', { class: 'f-name' }, `${r.name || profs[r.from]?.name || 'لاعب'} عايز يضيفك صديق`)),
+      h('button', { class: 'btn btn-small btn-primary', type: 'button', onclick: async () => { try { await store.respondFriendRequest(r.from, true); toast('اتضاف للأصدقاء'); loadRequests(); loadFriends(); } catch (e) { toast(e.message || 'مقدرتش أقبل.', 'error'); } } }, 'اقبل'),
+      h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { try { await store.respondFriendRequest(r.from, false); loadRequests(); } catch { toast('مقدرتش أرفض.', 'error'); } } }, 'ارفض'))));
+  }
+
+  loadFriends(); loadInvites(); loadRequests();
+  timer = setInterval(() => { if (document.visibilityState === 'visible') { loadInvites(); loadRequests(); } }, 8000);
   return { root, dispose() { stopped = true; clearInterval(timer); } };
 }
 
@@ -10827,7 +10942,7 @@ async function doHomeSearch() {
   try {
     let found = null;
      if (store.getProfileByShortId) found = await store.getProfileByShortId(q);
-    if (store.listProfiles) { const all = await store.listProfiles(); const arr = Array.isArray(all) ? all : Object.values(all); found = arr.find((p) => { const sid = (p.shortId || '').toUpperCase(); const uid = String(p.uid || p.id || ''); const gen = uid ? 'KASH-' + uid.slice(-4).toUpperCase() : ''; const qs = q.replace(/^KASH-/, ''); return sid === q || gen === q || sid.replace(/^KASH-/, '') === qs || (uid && uid.slice(-4).toUpperCase() === qs); });
+    if (!found && store.listProfiles) { const all = await store.listProfiles(); const arr = Array.isArray(all) ? all : Object.values(all); found = arr.find((p) => { const sid = (p.shortId || '').toUpperCase(); const uid = String(p.uid || p.id || ''); const gen = uid ? 'KASH-' + uid.slice(-4).toUpperCase() : ''; const qs = q.replace(/^KASH-/, ''); return sid === q || gen === q || sid.replace(/^KASH-/, '') === qs || (uid && uid.slice(-4).toUpperCase() === qs); });
     }
     if (!found) { replace(homeSearchResult, h('p', { class: 'hint' }, 'مفيش حد بالـ ID ده')); return; }
     const p = found.profile || found;
@@ -10846,7 +10961,7 @@ async function doHomeSearch() {
             else if (ctx.socialSvc && ctx.socialSvc()?.sendFriendRequest) await ctx.socialSvc().sendFriendRequest(uid);
             else throw new Error('no method');
             toast('تم إرسال طلب الصداقة');
-          } catch (e) { toast('مش قادر يبعت الطلب دلوقتي'); }
+          } catch (e) { toast(e.message || 'مش قادر يبعت الطلب دلوقتي'); }
         } }, 'ابعت صداقة')
       )
     ));
@@ -12209,7 +12324,7 @@ function playerPage(ctx, { t, players, games }, key) {
 const isMe = ctx.store.auth.current()?.uid === key;
 const playerActions = !isMe ? h('div', { class: 'row-actions', style: 'margin:12px 0' },
   h('p', { class: 'hint' }, 'ID: ' + 'KASH-' + String(key).slice(-4).toUpperCase()),
-  h('button', { class: 'btn', type: 'button', onclick: async () => { try { await ctx.store.addFriend(key); toast('تم إرسال طلب الصداقة'); } catch (e) { toast('مش قادر يبعت الطلب'); } } }, 'ضيف صديق'),
+  h('button', { class: 'btn', type: 'button', onclick: async () => { try { if (ctx.store.sendFriendRequest) await ctx.store.sendFriendRequest(key); else await ctx.store.addFriend(key); toast('تم إرسال طلب الصداقة'); } catch (e) { toast(e.message || 'مش قادر يبعت الطلب'); } } }, 'ضيف صديق'),
   h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { try { ctx.social?.challenge(key, me); } catch (e) { toast('مش قادر يبعت التحدي'); } } }, 'تحدي')
 ) : h('p', { class: 'hint' }, 'ID: ' + 'KASH-' + String(key).slice(-4).toUpperCase());
   const nextBlock = matchBlock(ctx, { t, players, games }, key);
