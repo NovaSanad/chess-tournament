@@ -7,8 +7,8 @@
   <title>Kash Mat</title>
   <meta name="description" content="سجّل في بطولة الشطرنج، تابع القرعة والجولات والنتائج.">
   <meta name="color-scheme" content="dark">
-  <meta name="author" content="COMPANY">
-  <meta name="copyright" content="© 2026 COMPANY. جميع الحقوق محفوظة لشركة COMPANY.">
+  <meta name="author" content="Nova Sanad">
+  <meta name="copyright" content="© 2026 Nova Sanad. جميع الحقوق محفوظة لشركة Nova Sanad.">
   <meta name="referrer" content="strict-origin">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
@@ -627,6 +627,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .chip-live { background: var(--live); color: var(--live-ink); gap: 0.4rem; }
 
 .copyright { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); text-align: center; font-weight: 600; }
+.copyright bdi { white-space: nowrap; }
 
 
 /* ============================================================
@@ -968,7 +969,7 @@ const topNav = h('nav', { class: 'top-nav', 'aria-label': 'التنقل الرئ
 // في التجربة المحلية (بلا Firebase) يبقى رابط دخول المنظّم في أسفل الصفحة لأنه الطريق الوحيد للتجربة.
 const roleBadge = h('span', { class: 'role-badge', id: 'role-badge', role: 'status', hidden: true }, 'المنظّم');
 // اسم الشركة: عنصر نائب COMPANY حتى تكتب اسمك في config.js (companyName)
-const COMPANY = String(globalThis.CT_CONFIG?.companyName || 'COMPANY').slice(0, 40);
+const COMPANY = String(globalThis.CT_CONFIG?.companyName || 'Nova Sanad').slice(0, 40);
 const COPYRIGHT_YEAR = 2026;
 const footAdmin = h('a', { class: 'foot-link', href: '#/admin' }, 'دخول المنظّم');
 // التجربة المحلية فقط: مسح كل ما أنشأتَه في هذا المتصفح (بعد تأكيد)
