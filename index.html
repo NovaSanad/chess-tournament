@@ -666,6 +666,8 @@ body[data-route="table"] .foot, body[data-route="challenge"] .foot { padding-bot
 .hero.guest .hero-art { height: clamp(22rem, 100vw, 31rem); }
 .hero-body { position: relative; z-index: 1; display: grid; gap: 0.8rem; padding: 0 1rem; margin-top: -3.6rem; }
 .hero .lede { color: #d5dbe6; font-size: 0.95rem; text-align: center; max-width: none; text-shadow: 0 1px 8px #000; }
+/* بعد تسجيل الدخول: صورة الملك تملأ خلفية التطبيق كلّه مع تعتيم خفيف حتى يبقى النص واضحًا */
+body.authed::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.82)), url('img/hero.webp') 50% 30% / cover no-repeat; }
 .cta-stack { display: grid; gap: 0.65rem; }
 .cta-stack .hint { text-align: center; }
 .btn-pill { border-radius: 999px; min-height: 3.4rem; font-size: 1.05rem; }
@@ -1010,6 +1012,7 @@ function syncNav(me) {
   topNav.replaceChildren(...[organizer && roleBadge].filter(Boolean));
   // التجربة المحلية فقط: رابط دخول المنظّم. على الموقع الحقيقي لا يوجد أصلًا.
   footAdmin.hidden = remote || !!me;
+  document.body.classList.toggle('authed', !!me);
   syncBottomNav();
 }
 
@@ -10913,7 +10916,6 @@ function renderHome(_, ctx) {
     ? h('div', { class: 'cta-stack', id: 'cta' },
       h('a', { class: 'btn btn-pill btn-light btn-big', id: 'cta-player', href: '#/account/new' }, 'انضم كلاعب'),
       h('a', { class: 'btn btn-pill btn-big', id: 'cta-spectator', href: '#/account/spectator' }, 'انضم كمتفرج'),
-      h('a', { class: 'btn btn-pill btn-primary btn-big', id: 'cta-organizer', href: '#/admin' }, 'دخول المنظّم'),
       h('p', { class: 'hint' }, 'عندك حساب؟ ', h('a', { class: 'link', href: '#/account', id: 'cta-signin' }, 'سجّل دخول')))
     : acc.role === 'organizer'
       ? h('div', { class: 'cta-stack' }, h('a', { class: 'btn btn-pill btn-light btn-big', id: 'cta-admin', href: '#/admin' }, 'لوحة المنظّم'))
@@ -10981,6 +10983,8 @@ const homeSearchBox = h('div', { class: 'card' },
         h('p', { class: 'lede' }, 'العب للتقييم والشرف فقط — مجانًا بالكامل.'),
         cta)),
    homeSearchBox, quick, installCard(), noteSlot, champSlot, statsSlot);
+  // الزائر (مش مسجّل): صفحة الدخول تعرض الانضمام/تسجيل الدخول فقط — البحث والبطاقات تظهر بعد تسجيل الدخول.
+  if (!acc.role) { homeSearchBox.remove(); quick.remove(); }
 
   let stopped = false;
   if (acc.role === 'competitor' && acc.profile) {
