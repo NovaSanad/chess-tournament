@@ -319,25 +319,57 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .bs-sw.purple { background: linear-gradient(135deg, #eae0f0 50%, #8f6bb5 50%); }
 .bs-sw.orange { background: linear-gradient(135deg, #fde3c0 50%, #d17c26 50%); }
 
-/* لوح النهائي ونصف النهائي (آخر جولتين): زجاجي أبيض وأسود بإطار ذهبي ولمعة، وقطع بلمسة ذهبية */
-.board-wrap.board-final { padding: 10px 10px 30px; border-radius: 12px; background: linear-gradient(160deg, #f7e389 0%, #a9871f 28%, #f9eec0 52%, #8a6d1f 78%, #e8c95c 100%); box-shadow: 0 12px 36px rgba(212, 175, 55, 0.35); }
+/* لوح النهائي ونصف النهائي: نفس مقاس الترابيزة العادية بالظبط — الإطار واللمعان جوّه اللوح مش بره */
+.board-wrap.board-final, .board-wrap.board-stage, .board-wrap.board-champion { padding: 0 0 22px; background: none; border-radius: 8px; }
+.board-wrap.board-champion { padding-bottom: 26px; }
 .board-wrap.board-final .board { border-color: #241c08; }
-.board-wrap.board-final .board-frameline { position: absolute; bottom: 7px; left: 0; right: 0; text-align: center; font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 2px; color: #43320a; pointer-events: none; z-index: 4; }
-.board-wrap.board-final::after { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; z-index: 3; background: linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.10) 22%, rgba(255, 255, 255, 0) 42%), linear-gradient(295deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 30%); }
 .board-wrap.board-final .sq.light { background: rgba(247, 247, 250, 0.80); }
 .board-wrap.board-final .sq.dark { background: rgba(43, 43, 52, 0.80); }
 .board-wrap.board-final .sq.last::before { background: rgba(212, 175, 55, 0.55); }
 .board-wrap.board-final .pc { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
 .board-wrap.board-final .pc[class*="-w"] { filter: sepia(0.62) saturate(2.5) hue-rotate(-8deg) brightness(1.02) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
 .board-wrap.board-final .pc[class*="-b"] { filter: brightness(1.18) contrast(1.05) drop-shadow(0 0 2px rgba(240, 230, 200, 0.75)) drop-shadow(0 0 5px rgba(212, 175, 55, 0.45)); }
+/* الإطار الداخلي: حلقة ذهبية على حرف اللوح + وهج جوّاه — من غير أي زيادة في العرض */
+.board-wrap.board-final::after, .board-wrap.board-stage:not(.board-champion):not(.board-diamond)::after { content: ""; position: absolute; inset: 0 0 22px; border-radius: 4px; pointer-events: none; z-index: 6; box-shadow: inset 0 0 0 4px rgba(212, 175, 55, 0.92), inset 0 0 16px 2px rgba(212, 175, 55, 0.40); }
+.board-wrap.board-champion::after { inset: 0 0 26px; box-shadow: inset 0 0 0 2px rgba(255, 248, 220, 0.85), inset 0 0 0 5px rgba(226, 192, 80, 0.95), inset 0 0 22px 4px rgba(212, 175, 55, 0.45); }
+/* لمعة بتعدّي على اللوح — النهائي بس */
+.board-wrap.board-champion::before { content: ""; position: absolute; inset: 0 0 26px; border-radius: 4px; pointer-events: none; z-index: 5; background: linear-gradient(115deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.14) 49%, rgba(255, 255, 255, 0.02) 56%, rgba(255, 255, 255, 0) 64%); background-size: 300% 100%; animation: champShine 6s linear infinite; }
+@keyframes champShine { from { background-position: 140% 0; } to { background-position: -140% 0; } }
+@media (prefers-reduced-motion: reduce) { .board-wrap.board-champion::before { animation: none; opacity: 0.4; } }
+/* سطر الرعاية: شريط ذهبي أسفل اللوح — بياخد مساحة تحت اللوح مش من عرضه */
+.board-wrap.board-final .board-frameline, .board-wrap.board-stage:not(.board-champion):not(.board-diamond) .board-frameline { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; display: flex; align-items: center; justify-content: center; z-index: 7; font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 2px; color: #3a2a06; background: linear-gradient(180deg, #f7e389 0%, #dcbb4d 55%, #ab8a22 100%); border-radius: 0 0 6px 6px; pointer-events: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 8px; }
+.board-wrap.board-champion .board-frameline { height: 26px; font-size: 14px; font-weight: 800; letter-spacing: 3px; }
+/* العلامة المائية في نص اللوح (مش فوق شريط الرعاية) */
+.board-wrap.board-final .board-watermark, .board-wrap.board-stage:not(.board-champion):not(.board-diamond) .board-watermark { position: absolute; inset: 0 0 22px; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-family: Tahoma, Arial, sans-serif; font-weight: 800; color: rgba(150, 112, 20, 0.62); overflow: hidden; font-size: calc(var(--sq, 52px) * 0.85); line-height: 1.25; padding-inline: 6px; }
+.board-wrap.board-champion .board-watermark { inset: 0 0 26px; font-size: calc(var(--sq, 52px) * 0.95); }
+.board-wrap.board-final .board, .mini.board-final .msq { position: relative; z-index: 2; }
 .mini.board-final { border-color: #d4af37; box-shadow: 0 0 0 1px #8a6d1f, 0 4px 14px rgba(212, 175, 55, 0.30); }
 .mini.board-final .msq.light { background: rgba(247, 247, 250, 0.80); }
 .mini.board-final .msq.dark { background: rgba(43, 43, 52, 0.80); }
 .mini.board-final { position: relative; }
-.board-wrap.board-final .board-watermark, .mini.board-final .board-watermark { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-family: Tahoma, Arial, sans-serif; font-weight: 800; color: rgba(150, 112, 20, 0.62); overflow: hidden; }
-.board-wrap.board-final .board, .mini.board-final .msq { position: relative; z-index: 2; }
-.board-wrap.board-final .board-watermark { font-size: calc(var(--sq, 52px) * 0.85); line-height: 1.25; padding-inline: 6px; }
-.mini.board-final .board-watermark { font-size: 12px; line-height: 1.2; color: rgba(150, 112, 20, 0.80); }
+.mini.board-final .board-watermark, .mini.board-stage .board-watermark, .mini.board-champion .board-watermark { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-family: Tahoma, Arial, sans-serif; font-weight: 800; color: rgba(150, 112, 20, 0.80); overflow: hidden; font-size: 12px; line-height: 1.2; }
+.mini.board-stage { position: relative; }
+.mini.board-champion { border-color: #dcebf8; box-shadow: 0 0 0 2px #7fa2c2, 0 0 0 4px #dcebf8, 0 6px 18px rgba(160, 205, 240, 0.40); }
+/* لوح النهائي: ألماس — أزرق ثلجي وفضي، من غير أي ذهبي */
+.board-wrap.board-diamond .board { border-color: #4a6a8a; }
+.board-wrap.board-diamond .sq.light { background: linear-gradient(135deg, #e4f1fc 0%, #c7ddef 46%, #aecae4 100%); }
+.board-wrap.board-diamond .sq.dark { background: linear-gradient(135deg, #a2bfd9 0%, #7f9fbf 52%, #63839f 100%); }
+.board-wrap.board-diamond .sq.last::before { background: rgba(120, 190, 240, 0.42); }
+/* طقم «كريستال»: نفس أشكال تشست نت بمعالجة زجاج ثلجي (مش رسم جديد) — أبيض ثلجي وأسود دخاني */
+.board-diamond .pc { filter: drop-shadow(0 1px 1px rgba(18, 42, 72, 0.50)); }
+.ps-crystal .pc[class*="-w"] { filter: brightness(0) saturate(100%) invert(98%) sepia(20%) saturate(1400%) hue-rotate(176deg) brightness(1.02) contrast(1.05) drop-shadow(0 0 1.6px rgba(12, 34, 64, 0.95)) drop-shadow(0 1px 2px rgba(8, 26, 52, 0.85)); }
+.ps-crystal .pc[class*="-b"] { filter: brightness(0) saturate(100%) invert(13%) sepia(42%) saturate(1500%) hue-rotate(180deg) brightness(1.05) drop-shadow(0 0 2px rgba(150, 215, 255, 0.80)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.60)); }
+.mini.board-diamond { border-color: #cfe2f3; }
+.mini.board-diamond .msq.light { background: linear-gradient(135deg, #e4f1fc 0%, #aecae4 100%); }
+.mini.board-diamond .msq.dark { background: linear-gradient(135deg, #a2bfd9 0%, #63839f 100%); }
+/* نصف النهائي: لوح الألماس — إطار فضي، سطر رعاية فضي، وعلامة مائية زرقاء */
+.board-wrap.board-diamond::after { content: ""; position: absolute; inset: 0 0 22px; border-radius: 4px; pointer-events: none; z-index: 6; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.95), inset 0 0 0 6px rgba(198, 224, 246, 0.92), inset 0 0 28px 8px rgba(150, 200, 240, 0.45); }
+.board-wrap.board-diamond .board-frameline { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; display: flex; align-items: center; justify-content: center; z-index: 7; font: 700 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 2px; color: #16324c; background: linear-gradient(180deg, #ffffff 0%, #dcebf8 42%, #a9c4dc 100%); border-radius: 0 0 6px 6px; box-shadow: 0 2px 12px rgba(160, 205, 240, 0.45); pointer-events: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 8px; }
+.board-wrap.board-diamond .board-watermark { position: absolute; inset: 0 0 22px; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-family: Tahoma, Arial, sans-serif; font-weight: 800; color: rgba(32, 74, 118, 0.42); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); overflow: hidden; font-size: calc(var(--sq, 52px) * 0.85); line-height: 1.25; padding-inline: 6px; }
+.mini.board-diamond { border-color: #dcebf8; box-shadow: 0 0 0 2px #7fa2c2, 0 0 0 4px #dcebf8, 0 6px 18px rgba(160, 205, 240, 0.40); }
+
+/* النهائي «لوح مكسّر»: شقوق زجاج على اللوح نفسه — فوق الخانات وتحت القطع، ومش بتاخد أي لمس */
+.board > .board-cracks { position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: 4px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><g stroke='%23ffffff' stroke-opacity='.34' stroke-width='.3'><path fill='%23ffffff' fill-opacity='.10' d='M0 0 L34 0 L18 26 Z'/><path fill='%23ffffff' fill-opacity='.04' d='M34 0 L62 12 L18 26 Z'/><path fill='%23ffffff' fill-opacity='.08' d='M62 12 L100 0 L100 30 L74 22 Z'/><path fill='%23ffffff' fill-opacity='.05' d='M18 26 L44 34 L74 22 L62 12 Z'/><path fill='%23ffffff' fill-opacity='.07' d='M0 30 L18 26 L44 34 L30 58 Z'/><path fill='%23ffffff' fill-opacity='.03' d='M44 34 L74 22 L88 48 L30 58 Z'/><path fill='%23ffffff' fill-opacity='.09' d='M0 62 L30 58 L20 88 L0 100 Z'/><path fill='%23ffffff' fill-opacity='.05' d='M30 58 L58 64 L46 92 L20 88 Z'/><path fill='%23ffffff' fill-opacity='.07' d='M88 48 L100 30 L100 72 L70 66 Z'/><path fill='%23ffffff' fill-opacity='.04' d='M58 64 L70 66 L100 72 L100 100 L46 92 Z'/></g><g stroke='%23ffffff' stroke-opacity='.55' stroke-width='.45' fill='none' stroke-linecap='round'><path d='M0 0 L18 26 L44 34 L74 22 L100 30'/><path d='M30 58 L58 64 L88 48'/><path d='M20 88 L46 92 L100 72'/><path d='M44 34 L30 58 L58 64 L88 48'/></g></svg>"); background-size: 100% 100%; background-repeat: no-repeat; }
 /* أطقم القطع البديلة — يختار المنظّم طقم الترابيزات العادية وطقم النهائي/نصف النهائي من إعدادات البطولة.
    الطقم الأساسي ستونتون (cburnett © Colin M.L. Burnett, GPLv2+/BSD) معرّف في قواعد ‎.pc-‎ الأصلية أعلاه.
    Chessnut © Alexis Luengas — Apache License 2.0 (apache.org/licenses/LICENSE-2.0).
@@ -623,8 +655,6 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* جوال (حتى 520px): شاشة لعب مدمجة — هيدر صف واحد أنحف، اللوح بعرض الشاشة تقريبًا، شريطا اللاعبين والساعة أرفع، البانر والأزرار مدمجة، النقلات مطوية */
 @media (max-width: 32.5rem) {
   .play-page { --sq: calc((100vw - 40px) / 8); }
-  .play-page .board-wrap.board-final { padding: 6px 6px 22px; }
-  .play-board:has(> .board-wrap.board-final) .pstrip { width: calc(var(--sq) * 8 + 16px); }
   .play-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-bottom: 0.375rem; }
   .play-head .link { font-size: 0.8125rem; }
   .play-title { font-size: 1rem; margin: 0; }
@@ -675,7 +705,6 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
   .play-page.focus .exit-btn { width: 100%; justify-content: center; }
   .play-page.focus .play-side { gap: 0.3rem; }
   .play-page.focus .banner { padding: 0.3rem 0.5rem; font-size: 0.8125rem; }
-  .play-page.focus .play-board:has(> .board-wrap.board-final) .moves-strip { width: calc(var(--sq) * 8 + 16px); }
 }
 
 /* تفاعل سريع بين اللاعبين: زر 😀 في الهيدر، لوحة إيموجي/عبارات قصيرة، وشارة تختفي وحدها — بلا أي مساس باللوح */
@@ -4209,25 +4238,39 @@ const BOARD_THEME_MAP = Object.fromEntries(BOARD_THEMES.map((t) => [t.id, t]));
 // لوح النهائي ونصف النهائي (آخر جولتين): زجاجي أبيض وأسود بإطار ذهبي، يُطبَّق تلقائيًا مهما كانت الأشكال المختارة.
 // مظهره الكامل في CSS بكلاس board-final؛ اللونان هنا احتياط للوحات المصغّرة.
 const BOARD_THEME_FINAL = { id: 'gold', name: 'لوح النهائي', light: '#f7f7fa', dark: '#2b2b34' };
+// لوح النهائي الافتراضي: ألماس أزرق ثلجي وفضي (مظهره الكامل في CSS بكلاس board-diamond)
+const BOARD_THEME_DIAMOND = { id: 'diamond', name: 'لوح الألماس', light: '#e6f2fc', dark: '#9cb8d2' };
 // الجولة round هل هي نهائي أو نصف نهائي؟ (آخر جولتين من البطولة؛ يحتاج مجموع جولات معروف وجولتين فأكثر)
-const isFinalStage = (totalRounds, round) => Number.isFinite(totalRounds) && totalRounds >= 2 && Number.isFinite(round) && round >= totalRounds - 1;
-// نص العلامة المائية على اللوح الذهبي (النهائي = آخر جولة، نصف النهائي = قبلها)؛ الفارغ = بلا نص
+// مرحلة الجولة: عادية / نصف نهائي / نهائي. البطولة تحتاج جولتين فأكثر؛ آخر جولة نهائي واللي قبلها نصف نهائي.
+const stageOf = (totalRounds, round) => {
+  const n = Number(totalRounds), r = Number(round);
+  if (!Number.isFinite(n) || n < 2 || !Number.isFinite(r)) return 'regular';
+  if (r >= n) return 'final';
+  return r === n - 1 ? 'semi' : 'regular';
+};
+const isFinalStage = (totalRounds, round) => stageOf(totalRounds, round) !== 'regular';
+// نص العلامة المائية (النهائي = آخر جولة، نصف النهائي = قبلها)؛ الفارغ = بلا نص
 const finalBoardText = (tour, round) => {
-  if (!tour || !isFinalStage(tour.totalRounds, Number(round))) return '';
-  const fin = Number(round) >= tour.totalRounds;
-  return (fin ? tour.finalText : tour.semiText) || '';
+  const st = tour ? stageOf(tour.totalRounds, Number(round)) : 'regular';
+  if (st === 'regular') return '';
+  return (st === 'final' ? tour.finalText : tour.semiText) || '';
 };
 // أطقم القطع المتاحة (الأساس ستونتون؛ البدائل مرخّصة كما في التعليق فوق قواعدها في CSS)
 const PIECE_SETS = [
   { id: 'cburnett', name: 'ستونتون (الحالي)' },
   { id: 'chessnut', name: 'تشست نت' },
   { id: 'merida', name: 'ميريدا' },
+  { id: 'crystal', name: 'كريستال (ألماس)' },
 ];
 const PIECE_SET_MAP = Object.fromEntries(PIECE_SETS.map((s) => [s.id, s]));
-// الافتراضي: ستونتون للترابيزات العادية، تشست نت للنهائي ونصف النهائي
+// قطع كل مرحلة: عادي = pieceSet، نصف نهائي = semiPieceSet (وإن لم يُحدَّد يرث finalPieceSet للبطولات القديمة)، نهائي = finalPieceSet
 const pieceSetFor = (tour, round) => {
   if (!tour) return 'cburnett';
-  return isFinalStage(tour.totalRounds, Number(round)) ? (tour.finalPieceSet || 'chessnut') : (tour.pieceSet || 'cburnett');
+  const st = stageOf(tour.totalRounds, Number(round));
+  if (st === 'final') return tour.finalPieceSet || 'chessnut';
+  // بطولة قديمة (بلا stageLook) = نفس شكلها القديم: نصف النهائي ذهبي بقطع تشست نت
+  if (st === 'semi') return tour.semiPieceSet || (Number(tour.stageLook) >= 2 ? 'merida' : (tour.finalPieceSet || 'chessnut'));
+  return tour.pieceSet || 'cburnett';
 };
 // شكل الترابيزة رقم tbl (يبدأ من 1): يمرّ على المختارة بالتناوب، فمع 20 مباراة و4 أشكال يأخذ كل شكل 5 ترابيزات
 const boardThemeFor = (styles, tbl, premium = false) => {
@@ -4236,7 +4279,17 @@ const boardThemeFor = (styles, tbl, premium = false) => {
   const use = list.length ? list : BOARD_THEMES.map((t) => t.id);
   return BOARD_THEME_MAP[use[(Math.max(1, Math.trunc(tbl)) - 1) % use.length]];
 };
-return { GRACE_MS, GRACE_REPEAT_MS, FREE_DISCS, NOSHOW_MS, HEARTBEAT_MS, STALE_MS, MAX_BONUS_MS, TC_PRESETS, TC_DEFAULT, TC_CATS, TC_LIST, catOf, MODES, parseTc, tcLabel, eventSalt, eventKey, eventIndex, sortEvents, other, sideOfUid, RESULT_TEXT, WHY_TEXT, LiveGame, replay, winPercent, moveAccuracy, BOARD_THEMES, BOARD_THEME_MAP, boardThemeFor, BOARD_THEME_FINAL, isFinalStage, finalBoardText, PIECE_SETS, PIECE_SET_MAP, pieceSetFor };
+// لوح كل مرحلة: العادي = توزيع boardStyles بالتناوب، ونصف النهائي/النهائي = الشكل المختار (الافتراضي اللوح الذهبي)
+const stageBoardFor = (tour, round, tbl) => {
+  if (!tour) return boardThemeFor([], tbl, false);
+  const st = stageOf(tour.totalRounds, Number(round));
+  if (st === 'regular') return boardThemeFor(tour.boardStyles, tbl, false);
+  const pick = st === 'final' ? tour.finalBoard : tour.semiBoard;
+  if (pick && BOARD_THEME_MAP[pick]) return BOARD_THEME_MAP[pick];
+  if (st === 'final') return BOARD_THEME_FINAL;
+  return Number(tour.stageLook) >= 2 ? BOARD_THEME_DIAMOND : BOARD_THEME_FINAL;
+};
+return { GRACE_MS, GRACE_REPEAT_MS, FREE_DISCS, NOSHOW_MS, HEARTBEAT_MS, STALE_MS, MAX_BONUS_MS, TC_PRESETS, TC_DEFAULT, TC_CATS, TC_LIST, catOf, MODES, parseTc, tcLabel, eventSalt, eventKey, eventIndex, sortEvents, other, sideOfUid, RESULT_TEXT, WHY_TEXT, LiveGame, replay, winPercent, moveAccuracy, BOARD_THEMES, BOARD_THEME_MAP, boardThemeFor, BOARD_THEME_FINAL, BOARD_THEME_DIAMOND, stageBoardFor, stageOf, isFinalStage, finalBoardText, PIECE_SETS, PIECE_SET_MAP, pieceSetFor };
 };
 __defs["lib/notify.js"] = function () {
 // ---- lib/notify.js ----
@@ -5253,6 +5306,12 @@ function toTournament(d) {
     // نص العلامة المائية على اللوح الذهبي (اختياري)
     finalText: str(d.finalText).slice(0, 24),
     semiText: str(d.semiText).slice(0, 24),
+    // المراحل الثلاث: لوح وقطع لكل من نصف النهائي والنهائي (فارغ = الافتراضي: اللوح الذهبي + تشست نت)
+    semiBoard: BOARD_THEME_MAP[d.semiBoard] ? d.semiBoard : '',
+    finalBoard: BOARD_THEME_MAP[d.finalBoard] ? d.finalBoard : '',
+    semiPieceSet: PIECE_SET_MAP[d.semiPieceSet] ? d.semiPieceSet : '',
+    // بصمة شكل المراحل: 2 = الافتراضيات الجديدة (نصف نهائي ألماس + ميريدا). الغائبة = بطولة قديمة بشكلها القديم
+    stageLook: num(d.stageLook) >= 2 ? 2 : 0,
     // أطقم القطع المختارة (فارغ = الافتراضي: ستونتون عادي / تشست نت نهائي)
     pieceSet: PIECE_SET_MAP[d.pieceSet] ? d.pieceSet : '',
     finalPieceSet: PIECE_SET_MAP[d.finalPieceSet] ? d.finalPieceSet : '',
@@ -9887,6 +9946,15 @@ function tournamentForm(t = null) {
   // أطقم القطع: للترابيزات العادية وللوح الذهبي (النهائي/نصف النهائي)
   const pieceSet = h('select', { class: 'input', id: 'tf-pieceset' }, PIECE_SETS.map((s) => h('option', { value: s.id, selected: (t?.pieceSet || 'cburnett') === s.id }, s.name)));
   const finalPieceSet = h('select', { class: 'input', id: 'tf-finalpieces' }, PIECE_SETS.map((s) => h('option', { value: s.id, selected: (t?.finalPieceSet || 'chessnut') === s.id }, s.name)));
+  // المراحل الثلاث: لوح وقطع مستقلين لنصف النهائي والنهائي. الفارغ = الافتراضي (اللوح الذهبي، وقطع مثل النهائي)
+  const stageBoard = (id, cur, dflt) => h('select', { class: 'input', id }, h('option', { value: '', selected: !cur }, `الافتراضي (${dflt})`),
+    BOARD_THEMES.map((th) => h('option', { value: th.id, selected: cur === th.id }, th.name)));
+  const newLook = !t || Number(t.stageLook) >= 2; // البطولات القديمة تفضل بلوحها الذهبي في نصف النهائي
+  const semiBoard = stageBoard('tf-semiboard', t?.semiBoard, newLook ? 'لوح الألماس' : 'اللوح الذهبي');
+  const finalBoard = stageBoard('tf-finalboard', t?.finalBoard, 'اللوح الذهبي');
+  const semiPieceSet = h('select', { class: 'input', id: 'tf-semipieces' },
+    h('option', { value: '', selected: !t?.semiPieceSet }, newLook ? 'الافتراضي (ميريدا)' : 'الافتراضي (تشست نت)'),
+    PIECE_SETS.map((s) => h('option', { value: s.id, selected: t?.semiPieceSet === s.id }, s.name)));
   // السطر أسفل اللوح الذهبي (رعاية مثلًا): الافتراضي Nova Sanad، والفارغ = بلا سطر
   const frameText = input({ id: 'tf-frametext', maxlength: 40, value: t?.frameText ?? 'Nova Sanad', placeholder: 'مثال: برعاية شركة كذا' });
   // التفاعل السريع: إيموجي بينها مسافة + عبارات كل واحدة في سطر (فارغ = الافتراضي)
@@ -9939,10 +10007,13 @@ function tournamentForm(t = null) {
     locked ? h('p', { class: 'hint' }, 'طريقة اللعب بتتحدد قبل القرعة ومش بتتغيّر بعدها.') : null,
     field('tf-time', 'وقت اللعب', timeControl, 'الرقم الأول دقائق كل لاعب، والتاني ثواني بتزيد بعد كل نقلة (10+0 = عشر دقايق بدون زيادة). التغيير بيأثر على الترابيزات الجديدة بس.'),
     field('tf-max', 'أقصى عدد للاعبين', maxPlayers),
-    field('tf-boardstyles', 'أشكال الترابيزي', styleRow, 'النظام يوزّع الأشكال المختارة على الترابيزي بالتناوب (مع 20 مباراة و4 أشكال، كل شكل يظهر على 5 ترابيزات). سيبها فاضية والموقع يوزّع أشكالًا مختلفة تلقائيًا. النهائي ونصف النهائي (آخر جولتين) ليهم لوح زجاجي مميز بإطار ذهبي تلقائيًا.'),
+    field('tf-boardstyles', 'أشكال الترابيزي', styleRow, 'النظام يوزّع الأشكال المختارة على الترابيزي بالتناوب (مع 20 مباراة و4 أشكال، كل شكل يظهر على 5 ترابيزات). سيبها فاضية والموقع يوزّع أشكالًا مختلفة تلقائيًا. النهائي ونصف النهائي ليهم لوح خاص بيهم من الاختيارات اللي تحت (الافتراضي لوح ذهبي).'),
     field('tf-boardtext', 'نص لوح النهائي', h('div', { class: 'two-col' }, finalText, semiText), 'تظهر كعلامة مائية في منتصف اللوح الذهبي (مثال: اسم البطولة أو «المباراة النهائية»). فاضي = بلا نص خالص.'),
     field('tf-pieceset', 'قطع الترابيزات العادية', pieceSet),
-    field('tf-finalpieces', 'قطع النهائي ونصف النهائي', finalPieceSet, 'اللوح الذهبي للنهائي يبقى بشكله المميز؛ ده بيغيّر شكل القطع اللي عليه بس.'),
+    field('tf-semiboard', 'لوح نصف النهائي', semiBoard, 'الافتراضي لوح الألماس للبطولات الجديدة، واللوح الذهبي للبطولات القديمة.'),
+    field('tf-semipieces', 'قطع نصف النهائي', semiPieceSet, 'الافتراضي ميريدا للبطولات الجديدة، وتشست نت للبطولات القديمة.'),
+    field('tf-finalboard', 'لوح النهائي', finalBoard, 'النهائي افتراضيًا اللوح الذهبي؛ لو اخترت شكلًا تاني بيفضل عليه طابع النهائي.'),
+    field('tf-finalpieces', 'قطع النهائي', finalPieceSet, 'لوح النهائي يبقى بشكله المميز؛ ده بيغيّر شكل القطع اللي عليه فقط.'),
     field('tf-frametext', 'السطر أسفل لوح النهائي', frameText, 'يظهر تحت اللوح الذهبي. الافتراضي Nova Sanad؛ امسحه تمامًا لو لا تريد سطرًا.'),
     field('tf-rxemoji', 'إيموجي التفاعل السريع', rxEmoji, 'اللاعبين بيبعتوها لبعض أثناء المباراة. اكتب الإيموجي بينها مسافة (حتى 8). سيبها فاضية للقائمة الافتراضية.'),
     field('tf-rxphrases', 'عبارات التفاعل السريع', rxPhrases, 'كل عبارة في سطر (حتى 10، كل واحدة حتى 40 حرف). سيبها فاضية للعبارات الافتراضية، وتقدر تغيّرها في أي وقت.'),
@@ -9969,6 +10040,10 @@ function tournamentForm(t = null) {
       semiText: cleanName(semiText.value).slice(0, 24),
       pieceSet: pieceSet.value,
       finalPieceSet: finalPieceSet.value,
+      semiBoard: semiBoard.value,
+      finalBoard: finalBoard.value,
+      semiPieceSet: semiPieceSet.value,
+      stageLook: 2,
       frameText: cleanName(frameText.value).slice(0, 40),
       rxEmoji: rxEmoji.value.split(/\s+/).map((x) => x.trim().slice(0, 12)).filter(Boolean).slice(0, 8),
       rxPhrases: rxPhrases.value.split(/\n/).map((x) => cleanName(x).slice(0, 40)).filter(Boolean).slice(0, 10),
@@ -10317,7 +10392,7 @@ function manageView(ctx, tid) {
         const { data } = form.read();
         const patch = {
           name: data.name, timeControl: data.timeControl, tc: data.tc, maxPlayers: data.maxPlayers, description: data.description,
-          startAt: data.startAt, regCloseAt: data.regCloseAt, boardStyles: data.boardStyles, finalText: data.finalText, semiText: data.semiText, pieceSet: data.pieceSet, finalPieceSet: data.finalPieceSet, frameText: data.frameText, rxEmoji: data.rxEmoji, rxPhrases: data.rxPhrases,
+          startAt: data.startAt, regCloseAt: data.regCloseAt, boardStyles: data.boardStyles, finalText: data.finalText, semiText: data.semiText, pieceSet: data.pieceSet, finalPieceSet: data.finalPieceSet, semiBoard: data.semiBoard, finalBoard: data.finalBoard, semiPieceSet: data.semiPieceSet, frameText: data.frameText, rxEmoji: data.rxEmoji, rxPhrases: data.rxPhrases,
         };
         if (data.date) patch.date = data.date;
         if (t.status === 'registration') {
@@ -10996,20 +11071,33 @@ function createBoard(opts = {}) {
   };
 }
 // تلوين لوح بشكل ترابيزة: يضبط متغيّرات الألوان على الغلاف فقط، والخانات وأزرار الترقية ترثها
-function applyBoardTheme(node, theme, watermark, pieceSet, frameLine) {
+function applyBoardTheme(node, theme, watermark, pieceSet, frameLine, champion) {
   if (!node || !theme) return;
   node.style.setProperty('--sq-light', theme.light);
   node.style.setProperty('--sq-dark', theme.dark);
   node.classList.toggle('board-final', theme.id === 'gold');
-  node.classList.toggle('ps-chessnut', pieceSet === 'chessnut');
+  node.classList.toggle('board-diamond', theme.id === 'diamond');
+  node.classList.toggle('ps-chessnut', pieceSet === 'chessnut' || pieceSet === 'crystal');
   node.classList.toggle('ps-merida', pieceSet === 'merida');
+  node.classList.toggle('ps-crystal', pieceSet === 'crystal');
+  node.classList.toggle('board-champion', !!champion);
+  node.classList.toggle('board-stage', !!watermark || !!champion);
+  // لوح الألماس: طبقة شقوق جوّه اللوح (فوق الخانات وتحت القطع، وبدون أي التقاط للمس)
+  const isDiamond = theme.id === 'diamond';
+  const bd = node.querySelector(':scope > .board');
+  if (bd) {
+    let cr = bd.querySelector(':scope > .board-cracks');
+    if (isDiamond) { if (!cr) { cr = h('div', { class: 'board-cracks', 'aria-hidden': 'true' }); bd.prepend(cr); } }
+    else if (cr) cr.remove();
+  }
+  const fancy = theme.id === 'gold' || !!champion || !!watermark; // اللوح الذهبي، أو النهائي، أو أي لوح مرحلة عليه نص علامة مائية
   let wm = node.querySelector(':scope > .board-watermark');
-  if (theme.id === 'gold' && watermark) {
+  if (fancy && watermark) {
     if (!wm) { wm = h('div', { class: 'board-watermark', 'aria-hidden': 'true' }); node.appendChild(wm); }
     if (wm.textContent !== watermark) wm.textContent = watermark;
   } else if (wm) wm.remove();
   let fl = node.querySelector(':scope > .board-frameline');
-  if (theme.id === 'gold' && frameLine) {
+  if (fancy && frameLine) {
     if (!fl) { fl = h('div', { class: 'board-frameline', 'aria-hidden': 'true' }); node.appendChild(fl); }
     if (fl.textContent !== frameLine) fl.textContent = frameLine;
   } else if (fl) fl.remove();
@@ -11449,7 +11537,7 @@ const { clockText, tableLabel, MODE_SHORT } = __r("fmt.js");
 const { openDashboard } = __r("live-store.js");
 const { createOrganizerServices } = __r("live-admin.js");
 const { parseFen, applyBoardTheme } = __r("views/board.js");
-const { RESULT_TEXT, WHY_TEXT, tcLabel, boardThemeFor, isFinalStage, finalBoardText, pieceSetFor } = __r("lib/livegame.js");
+const { RESULT_TEXT, WHY_TEXT, tcLabel, boardThemeFor, stageBoardFor, stageOf, isFinalStage, finalBoardText, pieceSetFor } = __r("lib/livegame.js");
 
 const FILTERS = [['all', 'الكل'], ['live', 'لايف 🔴'], ['wait', 'مستنيين'], ['done', 'خلصت']];
 const STATE_TEXT = { wait: 'مستنيين اللاعبين', play: 'لايف', pause: 'الحكم موقّف الساعة ⏸️', disc: 'لاعب فاصل', done: 'خلصت' };
@@ -11584,7 +11672,7 @@ function renderLive(params, ctx) {
     const note = h('p', { class: 'tnote', hidden: true });
     const flag = isOrganizer ? h('span', { class: 'chip chip-flag', hidden: true }) : null;
     const mini = miniBoard();
-    applyBoardTheme(mini.node, boardThemeFor(tour?.boardStyles, Number(row.i.tbl), tour ? isFinalStage(tour.totalRounds, Number(row.i.rnd)) : false), finalBoardText(tour, row.i.rnd), pieceSetFor(tour, row.i.rnd));
+    applyBoardTheme(mini.node, stageBoardFor(tour, row.i.rnd, row.i.tbl), finalBoardText(tour, row.i.rnd), pieceSetFor(tour, row.i.rnd), undefined, !!tour && stageOf(tour.totalRounds, Number(row.i.rnd)) === 'final');
     const watch = h('a', { class: 'btn btn-small btn-primary', href: `#/t/${tid}/table/${row.tbl}` }, 'شاهد لايف');
     const arb = isOrganizer ? h('a', { class: 'btn btn-small', href: `#/t/${tid}/table/${row.tbl}` }, 'كحكم 🧑‍⚖️') : null;
     const el = h('article', { class: 'tcard', dataset: { tbl: row.tbl } },
@@ -11803,7 +11891,7 @@ const { chip, emptyState, accountGate } = __r("components.js");
 const { clockText, tableLabel, MODE_SHORT } = __r("fmt.js");
 const { createTable } = __r("live-store.js");
 const { createBoard, kingSquare, applyBoardTheme } = __r("views/board.js");
-const { RESULT_TEXT, WHY_TEXT, tcLabel, other, boardThemeFor, isFinalStage, finalBoardText, pieceSetFor, BOARD_THEME_MAP } = __r("lib/livegame.js");
+const { RESULT_TEXT, WHY_TEXT, tcLabel, other, boardThemeFor, stageBoardFor, stageOf, isFinalStage, finalBoardText, pieceSetFor, BOARD_THEME_MAP } = __r("lib/livegame.js");
 
 const REASON_TEXT = {
   illegal: 'نقلة غير قانونية',
@@ -11889,13 +11977,14 @@ function renderTable(params, ctx) {
       onIllegal: () => toast('نقلة غير قانونية', 'error'),
       targets: (from) => ctlNow().game?.legalTargets().get(from) || [],
     });
-    // شكل الترابيزة: بطولة = المختار في الإعدادات (واللوح الذهبي للنهائي)؛ ودّية = لون عشوائي مثبّت عند إنشائها وقطع ستونتون دائمًا
-    if (ns === 'live' && tour) applyBoardTheme(board.node, boardThemeFor(tour.boardStyles, meta.table, isFinalStage(tour.totalRounds, Number(meta.round))), finalBoardText(tour, meta.round), pieceSetFor(tour, meta.round), tour.frameText);
+    // شكل الترابيزة: بطولة = لوح مرحلته من الإعدادات (الافتراضي ذهبي لنصف النهائي والنهائي)؛ ودّية = لون عشوائي مثبّت عند إنشائها وقطع ستونتون دائمًا
+    if (ns === 'live' && tour) applyBoardTheme(board.node, stageBoardFor(tour, meta.round, meta.table), finalBoardText(tour, meta.round), pieceSetFor(tour, meta.round), tour.frameText, stageOf(tour.totalRounds, Number(meta.round)) === 'final');
     else if (ns === 'chLive' && BOARD_THEME_MAP[meta.boardStyle]) applyBoardTheme(board.node, BOARD_THEME_MAP[meta.boardStyle]);
     // اللوح يملأ العرض المتاح فعليًا (clientWidth لا يشمل شريط التمرير بعكس vw)، مع طرح سُمك إطار اللوح الذهبي
     fitBoard = () => {
       const pb = board.node.parentElement; if (!pb) return;
-      const extra = board.node.classList.contains('board-final') ? 20 : 8;
+      // نفس الهامش لكل اللوحات: لوح المراحل بقى بنفس عرض الترابيزة العادية بالظبط
+      const extra = 8;
       pb.style.setProperty('--sq', `${Math.max(30, Math.floor((pb.clientWidth - extra) / 8))}px`);
     };
     fitBoard(); addEventListener('resize', fitBoard);
